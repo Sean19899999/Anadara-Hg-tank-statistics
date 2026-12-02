@@ -24,11 +24,12 @@ for (tis in c("Gill", "Digestive gland")) {
   b <- d$log10[d$Time == 0]
   r <- do.call(rbind, lapply(times, function(t) {
     x <- d$log10[d$Time == t]
-    w <- t.test(x, b, var.equal = FALSE)
+    w <- t.test(x, b, var.equal = FALSE); pv <- t.test(x, b, var.equal = TRUE)
     data.frame(Tissue = tis, Time_d = t / 24, Fold_vs_0h = 10^(mean(x) - mean(b)),
-               Welch_t = unname(w$statistic), df = unname(w$parameter), P = w$p.value)
+               Welch_t = unname(w$statistic), df = unname(w$parameter), P = w$p.value,
+               P_pooled = pv$p.value)
   }))
-  r$P_Holm <- p.adjust(r$P, "holm"); res_base[[tis]] <- r
+  r$P_Holm <- p.adjust(r$P, "holm"); r$P_pooled_Holm <- p.adjust(r$P_pooled, "holm"); res_base[[tis]] <- r
   # repeated-measures ANOVA, Hg tanks at 1-21 d, tanks as subjects
   e <- subset(d, Time %in% times)
   e$Tank <- factor(e$Tank); e$Timef <- factor(e$Time)
@@ -84,12 +85,13 @@ res_ox$P_GG <- c(NA, pf(res_ox$F[2:3], res_ox$df1[2:3] * eps, res_ox$df2[2:3] * 
 res_ox$GG_epsilon <- c(NA, eps, eps)
 res_oxt <- do.call(rbind, lapply(times, function(t) {
   cc <- ox$Value[ox$Time == t & ox$Treatment == "Control"]; hh <- ox$Value[ox$Time == t & ox$Treatment == "Hg"]
-  k <- t.test(hh, cc, var.equal = FALSE)
+  k <- t.test(hh, cc, var.equal = TRUE); kw <- t.test(hh, cc, var.equal = FALSE)
   data.frame(Time_d = t / 24, Control_mean = mean(cc), Hg_mean = mean(hh), Diff = mean(hh) - mean(cc),
-             CI_low = k$conf.int[1], CI_high = k$conf.int[2], Welch_t = unname(k$statistic),
-             df = unname(k$parameter), P = k$p.value)
+             CI_low = k$conf.int[1], CI_high = k$conf.int[2], t = unname(k$statistic),
+             df = unname(k$parameter), P = k$p.value, P_Welch = kw$p.value)
 }))
-res_oxt$P_Holm <- p.adjust(res_oxt$P, "holm")
+# main: pooled-variance t tests (as for the biochemical endpoints); Welch's tests for comparison
+res_oxt$P_Holm <- p.adjust(res_oxt$P, "holm"); res_oxt$P_Welch_Holm <- p.adjust(res_oxt$P_Welch, "holm")
 
 # ---------------- Acute 96 h LC50: binomial probit on tank death counts ----------------
 ac <- read_excel(xlsx, sheet = "S11_Acute_Mortality")
