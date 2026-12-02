@@ -14,7 +14,13 @@ pooled_sd <- function(v, cell) {
   s <- do.call(rbind, s)
   sqrt(sum(s[, "ss"]) / sum(s[, "df"]))
 }
-mdd <- function(sd, n = 3, power = 0.8) power.t.test(n = n, sd = sd, sig.level = 0.05, power = power)$delta
+mdd <- function(sd, n = 3, power = 0.8, alpha = 0.05) power.t.test(n = n, sd = sd, sig.level = alpha, power = power)$delta
+# unequal group sizes (two Hg tanks versus three control tanks at 21 d): two-sided pooled-variance t test
+mdd_unequal <- function(sd, n1 = 2, n2 = 3, power = 0.8, alpha = 0.05) {
+  df <- n1 + n2 - 2; tc <- qt(1 - alpha / 2, df); se <- sd * sqrt(1 / n1 + 1 / n2)
+  pw <- function(d) pt(tc, df, ncp = d / se, lower.tail = FALSE) + pt(-tc, df, ncp = d / se)
+  uniroot(function(d) pw(d) - power, c(1e-8 * sd, 100 * sd))$root
+}
 row <- function(label, v, trt, time) {
   keep <- !is.na(v) & !is.na(time) & time > 0
   v <- v[keep]; trt <- trt[keep]; time <- time[keep]
@@ -25,7 +31,10 @@ row <- function(label, v, trt, time) {
              Detectable_pct_of_control_80 = 100 * d80 / cm,
              Detectable_pct_of_control_50 = 100 * mdd(s, power = 0.5) / cm,
              Control_only_SD = (sc <- pooled_sd(v[trt == "Control"], time[trt == "Control"])),
-             Detectable_pct_control_only_SD_80 = 100 * mdd(sc) / cm)
+             Detectable_pct_control_only_SD_80 = 100 * mdd(sc) / cm,
+             # Holm across four times: the smallest P value is tested at 0.05/4
+             Detectable_pct_alpha0125_80 = 100 * mdd(s, alpha = 0.0125) / cm,
+             Detectable_pct_2v3_tanks_80 = 100 * mdd_unequal(s) / cm)
 }
 
 out <- list()
