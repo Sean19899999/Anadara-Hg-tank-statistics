@@ -60,6 +60,25 @@ res_ratio <- do.call(rbind, lapply(c(0, times), function(t) {
 }))
 res_ratio$P_Holm <- p.adjust(res_ratio$P, "holm")
 
+# five tissues at 21 d in the three Hg tanks: randomized-block ANOVA on log10 values (tank as block),
+# then paired t tests between tissues within tanks, Holm across the ten pairs
+tis5 <- c("Gill", "Digestive gland", "Mantle", "Muscle", "Blood")
+h5 <- subset(s1, Endpoint == "Tissue Hg" & `Record type` == "Analytical reading" &
+               `Time (h)` == 504 & Tissue %in% tis5)
+h5 <- aggregate(Value ~ Tissue + Tank, data = h5, FUN = mean)
+h5$log10 <- log10(h5$Value); h5$Tank <- factor(h5$Tank); h5$Tissue <- factor(h5$Tissue, levels = tis5)
+a5 <- anova(lm(log10 ~ Tank + Tissue, data = h5))
+res_t5 <- data.frame(Tanks = nlevels(h5$Tank), F = a5["Tissue", "F value"], df1 = a5["Tissue", "Df"],
+                     df2 = a5["Residuals", "Df"], P = a5["Tissue", "Pr(>F)"])
+w5 <- reshape(h5[, c("Tank", "Tissue", "log10")], idvar = "Tank", timevar = "Tissue", direction = "wide")
+res_t5p <- do.call(rbind, combn(tis5, 2, simplify = FALSE, FUN = function(p) {
+  x <- w5[[paste0("log10.", p[1])]] - w5[[paste0("log10.", p[2])]]
+  k <- t.test(x)
+  data.frame(Tissue_1 = p[1], Tissue_2 = p[2], Ratio = 10^mean(x), CI_low = 10^k$conf.int[1],
+             CI_high = 10^k$conf.int[2], t = unname(k$statistic), df = unname(k$parameter), P = k$p.value)
+}))
+res_t5p$P_Holm <- p.adjust(res_t5p$P, "holm")
+
 # ---------------- Chamber oxygen decline: one blank-corrected chamber per tank ----------------
 ox <- subset(s1, Endpoint == "Chamber DO decline" & `Record type` == "Chamber observation" & `Time (h)` %in% times)
 ox <- data.frame(Treatment = factor(ox$Treatment), Time = factor(ox$`Time (h)`), Tank = factor(ox$Tank),
@@ -117,7 +136,8 @@ res_qpcr <- data.frame(Pairs = nrow(qq), Slope = unname(coef(lf)[2]), Intercept 
                        Same_direction = sum(sign(qq$`RT-qPCR mean log2FC`) == sign(qq$`RNA-seq log2FC (Hg/C)`)))
 
 out <- list(tissue_hg_vs_0h = res_base, tissue_hg_rm_anova = res_rm, tissue_hg_successive = res_step,
-            gill_vs_dg_ratio = res_ratio, oxygen_split_plot = res_ox, oxygen_by_time = res_oxt,
+            gill_vs_dg_ratio = res_ratio, tissue_hg_21d_five_tissues = res_t5,
+            tissue_hg_21d_tissue_pairs = res_t5p, oxygen_split_plot = res_ox, oxygen_by_time = res_oxt,
             acute_lc50 = res_lc50, qpcr_vs_rnaseq = res_qpcr)
 for (nm in names(out)) {
   write.csv(out[[nm]], file.path(outdir, paste0(nm, ".csv")), row.names = FALSE)
