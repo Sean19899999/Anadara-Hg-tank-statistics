@@ -61,7 +61,7 @@ res_ratio <- do.call(rbind, lapply(c(0, times), function(t) {
 res_ratio$P_Holm <- p.adjust(res_ratio$P, "holm")
 
 # five tissues at 21 d in the three Hg tanks: randomized-block ANOVA on log10 values (tank as block),
-# then paired t tests between tissues within tanks, Holm across the ten pairs
+# then Tukey's test on the residual variance of that model (8 df) for the ten tissue pairs
 tis5 <- c("Gill", "Digestive gland", "Mantle", "Muscle", "Blood")
 h5 <- subset(s1, Endpoint == "Tissue Hg" & `Record type` == "Analytical reading" &
                `Time (h)` == 504 & Tissue %in% tis5)
@@ -70,14 +70,12 @@ h5$log10 <- log10(h5$Value); h5$Tank <- factor(h5$Tank); h5$Tissue <- factor(h5$
 a5 <- anova(lm(log10 ~ Tank + Tissue, data = h5))
 res_t5 <- data.frame(Tanks = nlevels(h5$Tank), F = a5["Tissue", "F value"], df1 = a5["Tissue", "Df"],
                      df2 = a5["Residuals", "Df"], P = a5["Tissue", "Pr(>F)"])
-w5 <- reshape(h5[, c("Tank", "Tissue", "log10")], idvar = "Tank", timevar = "Tissue", direction = "wide")
+tk <- TukeyHSD(aov(log10 ~ Tank + Tissue, data = h5), "Tissue")$Tissue
 res_t5p <- do.call(rbind, combn(tis5, 2, simplify = FALSE, FUN = function(p) {
-  x <- w5[[paste0("log10.", p[1])]] - w5[[paste0("log10.", p[2])]]
-  k <- t.test(x)
-  data.frame(Tissue_1 = p[1], Tissue_2 = p[2], Ratio = 10^mean(x), CI_low = 10^k$conf.int[1],
-             CI_high = 10^k$conf.int[2], t = unname(k$statistic), df = unname(k$parameter), P = k$p.value)
+  k <- tk[paste(p[2], p[1], sep = "-"), ]   # TukeyHSD rows are "later level - earlier level"
+  data.frame(Tissue_1 = p[1], Tissue_2 = p[2], Ratio = 10^(-k[["diff"]]), CI_low = 10^(-k[["upr"]]),
+             CI_high = 10^(-k[["lwr"]]), df = a5["Residuals", "Df"], P_Tukey = k[["p adj"]])
 }))
-res_t5p$P_Holm <- p.adjust(res_t5p$P, "holm")
 
 # ---------------- Chamber oxygen decline: one blank-corrected chamber per tank ----------------
 ox <- subset(s1, Endpoint == "Chamber DO decline" & `Record type` == "Chamber observation" & `Time (h)` %in% times)

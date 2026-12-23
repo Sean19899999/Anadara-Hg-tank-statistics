@@ -30,7 +30,7 @@ The tank is the experimental unit throughout: three tanks per treatment. Clam va
 | `R/04_kr_ftests_pbkrtest.R` | Kenward–Roger F tests (pbkrtest::KRmodcomp) for biochemical endpoints, tissue ratio and gill morphometry | Table 2 |
 | `R/05_pertime_ttests.R` | Hg–control t tests on tank values at each time (pooled variance, Holm across four times; Welch's tests for comparison) | Figure 3, Sections 3.2–3.3 |
 | `R/06_gill_morph_splitplot.R` | Gill morphometry split-plot models (raw and log10 scales) | Section 3.3 |
-| `R/07_tissue_hg_oxygen_acute_qpcr.R` | Tissue Hg against 0 h (Welch t, log10, Holm); repeated-measures ANOVA; gill/digestive-gland ratios; comparison of the five tissues at 21 d (randomized-block ANOVA, paired t tests between tissues, Holm across ten pairs; Figure 2c); chamber oxygen split-plot ANOVA with Greenhouse–Geisser correction; acute 96 h LC50 (probit); RT-qPCR versus RNA-seq regression | Tissue Hg, oxygen consumption, acute toxicity and RT-qPCR results |
+| `R/07_tissue_hg_oxygen_acute_qpcr.R` | Tissue Hg against 0 h (Welch t, log10, Holm); repeated-measures ANOVA; gill/digestive-gland ratios; comparison of the five tissues at 21 d (randomized-block ANOVA, Tukey's test between tissues; Figure 2c); chamber oxygen split-plot ANOVA with Greenhouse–Geisser correction; acute 96 h LC50 (probit); RT-qPCR versus RNA-seq regression | Tissue Hg, oxygen consumption, acute toxicity and RT-qPCR results |
 | `R/08_detectable_differences.R` | Smallest Hg–control differences detectable with three tanks per treatment (80% power, two-sided alpha 0.05) | Discussion (limitations), response to the academic editors |
 
 ## Licence
